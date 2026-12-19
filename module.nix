@@ -433,19 +433,14 @@ in
   config = lib.mkIf cfg.enable {
     services.authentik = {
       enable = true;
-      # shipped blueprints + ours, so the defaults keep being applied
-      settings.blueprints_dir = "${pkgs.symlinkJoin {
-        name = "authentik-blueprints";
-        paths = [
-          "${config.services.authentik.authentikComponents.staticWorkdirDeps}/blueprints"
-          (pkgs.linkFarm "homelab-authentik-blueprints" [
-            {
-              name = "homelab/authentik.yaml";
-              path = blueprint;
-            }
-          ])
-        ];
-      }}";
+      # Shipped blueprints + ours, so the defaults keep being applied.
+      # Real files, no symlinks: authentik resolves each path and refuses
+      # anything outside blueprints_dir ("Invalid blueprint path").
+      settings.blueprints_dir = "${pkgs.runCommand "authentik-blueprints" { } ''
+        cp -rL --no-preserve=mode ${config.services.authentik.authentikComponents.staticWorkdirDeps}/blueprints $out
+        mkdir -p $out/homelab
+        cp ${blueprint} $out/homelab/authentik.yaml
+      ''}";
     };
 
     # Turn clientSecretFile's into an env file authentik (DynamicUser) can use.
