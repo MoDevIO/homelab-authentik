@@ -146,6 +146,7 @@ let
           sub_mode = "hashed_user_id";
           include_claims_in_id_token = true;
           refresh_token_threshold = "hours=1";
+          grant_types = a.grantTypes;
           property_mappings = map (s: scope "oauth2/scope-${s}") a.scopes;
         }
       )
@@ -297,6 +298,29 @@ let
         accessTokenValidity = mkOption {
           type = types.str;
           default = if config.type == "oidc" then "minutes=5" else "hours=24";
+        };
+        grantTypes = mkOption {
+          type = types.listOf (
+            types.enum [
+              "authorization_code"
+              "implicit"
+              "hybrid"
+              "refresh_token"
+              "client_credentials"
+              "password"
+              "urn:ietf:params:oauth:grant-type:device_code"
+              "urn:ietf:params:oauth:grant-type:token-exchange"
+            ]
+          );
+          default = [
+            "authorization_code"
+            "refresh_token"
+          ];
+          description = ''
+            Allowed OAuth grant types (oidc apps). Must be set explicitly: providers
+            created by a blueprint get none, and every login fails with
+            "Invalid grant_type for provider".
+          '';
         };
 
         # proxy
